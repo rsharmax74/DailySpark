@@ -24,12 +24,13 @@ object WallpaperRenderer {
         quote: Quote,
         accent: AccentTheme,
         showDate: Boolean = true,
-        showAuthor: Boolean = true
+        showAuthor: Boolean = true,
+        showFrame: Boolean = true
     ): Bitmap {
         val dm = context.resources.displayMetrics
         val width = dm.widthPixels.coerceAtLeast(1080)
         val height = dm.heightPixels.coerceAtLeast(2400)
-        return renderToSize(width, height, quote, accent, showDate, showAuthor)
+        return renderToSize(width, height, quote, accent, showDate, showAuthor, showFrame)
     }
 
     fun renderToSize(
@@ -38,7 +39,8 @@ object WallpaperRenderer {
         quote: Quote,
         accent: AccentTheme,
         showDate: Boolean,
-        showAuthor: Boolean
+        showAuthor: Boolean,
+        showFrame: Boolean = true
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -64,24 +66,26 @@ object WallpaperRenderer {
         }
         canvas.drawCircle(width * 0.5f, height * 0.48f, width * 0.65f, glowPaint)
 
-        // 3. Minimalist corner bracket accents for sleek AMOLED framing
-        val bracketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(80, accentR, accentG, accentB)
-            strokeWidth = (width * 0.0045f).coerceAtLeast(3f)
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
-        val pad = width * 0.10f
-        val arm = width * 0.055f
-        val topY = height * 0.16f
-        val botY = height * 0.84f
+        // 3. Optional minimalist corner bracket accents (toggleable in AMOLED Style)
+        if (showFrame) {
+            val bracketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(80, accentR, accentG, accentB)
+                strokeWidth = (width * 0.0045f).coerceAtLeast(3f)
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+            }
+            val pad = width * 0.10f
+            val arm = width * 0.055f
+            val topY = height * 0.16f
+            val botY = height * 0.84f
 
-        // Top-left
-        canvas.drawLine(pad, topY, pad + arm, topY, bracketPaint)
-        canvas.drawLine(pad, topY, pad, topY + arm, bracketPaint)
-        // Bottom-right
-        canvas.drawLine(width - pad, botY, width - pad - arm, botY, bracketPaint)
-        canvas.drawLine(width - pad, botY, width - pad, botY - arm, bracketPaint)
+            // Top-left
+            canvas.drawLine(pad, topY, pad + arm, topY, bracketPaint)
+            canvas.drawLine(pad, topY, pad, topY + arm, bracketPaint)
+            // Bottom-right
+            canvas.drawLine(width - pad, botY, width - pad - arm, botY, bracketPaint)
+            canvas.drawLine(width - pad, botY, width - pad, botY - arm, bracketPaint)
+        }
 
         // 4. Small top date / category header
         if (showDate) {
