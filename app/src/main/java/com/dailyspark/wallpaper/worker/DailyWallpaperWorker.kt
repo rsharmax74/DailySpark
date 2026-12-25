@@ -27,7 +27,8 @@ class DailyWallpaperWorker(
             quote = nextQuote,
             accent = prefs.accentTheme,
             showDate = prefs.showDateOnWallpaper,
-            showAuthor = prefs.showAuthorOnWallpaper
+            showAuthor = prefs.showAuthorOnWallpaper,
+            showFrame = prefs.showCornerFrame
         )
 
         val applyResult = WallpaperHelper.applyWallpaper(
