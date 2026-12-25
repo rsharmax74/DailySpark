@@ -106,6 +106,7 @@ fun MainScreen(
     var changeMinute by remember { mutableIntStateOf(prefs.changeMinute) }
     var showDate by remember { mutableStateOf(prefs.showDateOnWallpaper) }
     var showAuthor by remember { mutableStateOf(prefs.showAuthorOnWallpaper) }
+    var showFrame by remember { mutableStateOf(prefs.showCornerFrame) }
     var lastUpdated by remember { mutableStateOf(prefs.lastUpdatedText) }
     var isApplying by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -146,7 +147,7 @@ fun MainScreen(
     val accentColor = Color(accent.colorHex)
 
     // Render crisp preview whenever quote or style changes
-    LaunchedEffect(currentQuote, accent, showDate, showAuthor) {
+    LaunchedEffect(currentQuote, accent, showDate, showAuthor, showFrame) {
         previewBitmap = withContext(Dispatchers.Default) {
             WallpaperRenderer.renderToSize(
                 width = 540,
@@ -154,7 +155,8 @@ fun MainScreen(
                 quote = currentQuote,
                 accent = accent,
                 showDate = showDate,
-                showAuthor = showAuthor
+                showAuthor = showAuthor,
+                showFrame = showFrame
             )
         }
     }
@@ -257,7 +259,8 @@ fun MainScreen(
                                     quote = currentQuote,
                                     accent = accent,
                                     showDate = showDate,
-                                    showAuthor = showAuthor
+                                    showAuthor = showAuthor,
+                                    showFrame = showFrame
                                 )
                                 val applied = WallpaperHelper.applyWallpaper(context, fullBmp, target)
                                 fullBmp.recycle()
@@ -312,7 +315,8 @@ fun MainScreen(
                                 quote = currentQuote,
                                 accent = accent,
                                 showDate = showDate,
-                                showAuthor = showAuthor
+                                showAuthor = showAuthor,
+                                showFrame = showFrame
                             )
                             val res = WallpaperHelper.saveToGallery(context, fullBmp)
                             fullBmp.recycle()
@@ -552,6 +556,25 @@ fun MainScreen(
                         onCheckedChange = {
                             showAuthor = it
                             prefs.showAuthorOnWallpaper = it
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.Black,
+                            checkedTrackColor = accentColor
+                        )
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Show corner frame bars", color = Color.White, fontSize = 14.sp)
+                    Switch(
+                        checked = showFrame,
+                        onCheckedChange = {
+                            showFrame = it
+                            prefs.showCornerFrame = it
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.Black,
