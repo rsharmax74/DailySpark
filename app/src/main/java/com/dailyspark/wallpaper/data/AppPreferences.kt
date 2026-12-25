@@ -49,6 +49,10 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_SHOW_AUTHOR, true)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_AUTHOR, value).apply()
 
+    var showCornerFrame: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_CORNER_FRAME, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_CORNER_FRAME, value).apply()
+
     var lastUpdatedText: String
         get() = prefs.getString(KEY_LAST_UPDATED, "Not applied yet") ?: "Not applied yet"
         set(value) = prefs.edit().putString(KEY_LAST_UPDATED, value).apply()
@@ -129,6 +133,7 @@ class AppPreferences(context: Context) {
         private const val KEY_QUOTE_INDEX = "quote_index"
         private const val KEY_SHOW_DATE = "show_date"
         private const val KEY_SHOW_AUTHOR = "show_author"
+        private const val KEY_SHOW_CORNER_FRAME = "show_corner_frame"
         private const val KEY_LAST_UPDATED = "last_updated"
         private const val KEY_CUSTOM_QUOTES = "custom_quotes"
     }
