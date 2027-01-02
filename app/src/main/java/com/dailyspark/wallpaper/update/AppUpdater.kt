@@ -22,7 +22,6 @@ data class UpdateInfo(
 
 object AppUpdater {
 
-    // TODO: Replace with your exact GitHub username (and repo name if different)
     const val GITHUB_OWNER = "rsharmax74"
     const val GITHUB_REPO = "DailySpark"
 
@@ -82,7 +81,15 @@ object AppUpdater {
                 return@runCatching null
             }
 
-            val notes = json.optString("body", "Bug fixes and improvements.")
+            val rawNotes = json.optString("body", "Bug fixes and improvements.")
+            val notes = rawNotes
+                .lines()
+                .filterNot { line ->
+                    line.trim().startsWith("**Full Changelog**", ignoreCase = true) ||
+                        line.trim().startsWith("Full Changelog:", ignoreCase = true)
+                }
+                .joinToString("\n")
+                .trim()
                 .ifBlank { "Bug fixes and improvements." }
 
             UpdateInfo(
