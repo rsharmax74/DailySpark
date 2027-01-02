@@ -28,3 +28,25 @@ enum class WallpaperTarget(val id: String, val label: String) {
             entries.firstOrNull { it.id == id } ?: BOTH
     }
 }
+
+enum class QuoteFontStyle(val id: String, val label: String) {
+    SANS("sans", "Sans"),
+    SERIF("serif", "Serif"),
+    MONO("mono", "Mono");
+
+    companion object {
+        fun fromId(id: String): QuoteFontStyle =
+            entries.firstOrNull { it.id == id } ?: SANS
+    }
+}
+
+enum class QuoteLayoutPosition(val id: String, val label: String, val centerRatio: Float) {
+    TOP("top", "Top", 0.37f),
+    CENTER("center", "Center", 0.49f),
+    BOTTOM("bottom", "Bottom", 0.62f);
+
+    companion object {
+        fun fromId(id: String): QuoteLayoutPosition =
+            entries.firstOrNull { it.id == id } ?: CENTER
+    }
+}
