@@ -35,17 +35,33 @@ class DailyWallpaperAlarmReceiver : BroadcastReceiver() {
             return
         }
 
+        // Strict same-day guard so auto-change runs ONLY ONCE per day
+        val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (!isTest && prefs.lastAutoChangeDate == todayKey) {
+            WallpaperScheduler.scheduleDaily(context, prefs.changeHour, prefs.changeMinute)
+            return
+        }
+
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
+                val accent = prefs.accentTheme
+                val showDate = prefs.showDateOnWallpaper
+                val showAuthor = prefs.showAuthorOnWallpaper
+                val showFrame = prefs.showCornerFrame
+                val fontStyle = prefs.fontStyle
+                val layoutPosition = prefs.layoutPosition
+
                 val nextQuote = prefs.advanceQuote()
                 val bitmap = WallpaperRenderer.render(
                     context = context,
                     quote = nextQuote,
-                    accent = prefs.accentTheme,
-                    showDate = prefs.showDateOnWallpaper,
-                    showAuthor = prefs.showAuthorOnWallpaper,
-            showFrame = prefs.showCornerFrame
+                    accent = accent,
+                    showDate = showDate,
+                    showAuthor = showAuthor,
+                    showFrame = showFrame,
+                    fontStyle = fontStyle,
+                    layoutPosition = layoutPosition
                 )
                 val result = WallpaperHelper.applyWallpaper(
                     context = context,
@@ -58,9 +74,13 @@ class DailyWallpaperAlarmReceiver : BroadcastReceiver() {
                     val ts = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date())
                     val prefix = if (isTest) "Test auto-applied" else "Auto-applied"
                     prefs.lastUpdatedText = "$prefix $ts"
+                    if (!isTest) {
+                        prefs.lastAutoChangeDate = todayKey
+                    }
+                    prefs.addHistoryEntry(nextQuote, accent, showDate, showAuthor, showFrame, fontStyle, layoutPosition)
                 }
 
-                // Always chain the next day's alarm when auto-change is enabled
+                // Chain next day's exact alarm
                 if (!isTest && prefs.autoChangeEnabled) {
                     WallpaperScheduler.scheduleDaily(context, prefs.changeHour, prefs.changeMinute)
                 }

@@ -5,36 +5,24 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 object WallpaperScheduler {
 
-    private const val UNIQUE_WORK_NAME = "dailyspark_daily_wallpaper"
+    private const val LEGACY_UNIQUE_WORK_NAME = "dailyspark_daily_wallpaper"
     private const val ALARM_REQUEST_CODE = 1001
     private const val TEST_ALARM_REQUEST_CODE = 1002
 
     fun scheduleDaily(context: Context, hour: Int, minute: Int) {
+        // Cancel any legacy WorkManager job so the wallpaper NEVER changes twice a day
+        WorkManager.getInstance(context).cancelUniqueWork(LEGACY_UNIQUE_WORK_NAME)
+
         val triggerAtMillis = computeNextTriggerMillis(hour, minute)
         scheduleAlarm(context, triggerAtMillis, isTest = false)
-
-        // Secondary WorkManager backup (KEEP so opening the app never resets the timer)
-        val initialDelay = (triggerAtMillis - System.currentTimeMillis()).coerceAtLeast(1_000L)
-        val request = PeriodicWorkRequestBuilder<DailyWallpaperWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            UNIQUE_WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            request
-        )
     }
 
     fun scheduleTestInSeconds(context: Context, seconds: Int = 5) {
@@ -54,7 +42,7 @@ object WallpaperScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(pi)
-        WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
+        WorkManager.getInstance(context).cancelUniqueWork(LEGACY_UNIQUE_WORK_NAME)
     }
 
     fun formatNextRun(hour: Int, minute: Int): String {
