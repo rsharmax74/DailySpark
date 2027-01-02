@@ -70,7 +70,12 @@ import androidx.compose.ui.unit.sp
 import com.dailyspark.wallpaper.data.AccentTheme
 import com.dailyspark.wallpaper.data.AppPreferences
 import com.dailyspark.wallpaper.data.QuoteCategory
+import com.dailyspark.wallpaper.data.QuoteLayoutPosition
+import com.dailyspark.wallpaper.data.QuoteFontStyle
 import com.dailyspark.wallpaper.data.WallpaperTarget
+import com.dailyspark.wallpaper.data.WallpaperHistoryEntry
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.rounded.History
 import com.dailyspark.wallpaper.wallpaper.WallpaperHelper
 import com.dailyspark.wallpaper.wallpaper.WallpaperRenderer
 import com.dailyspark.wallpaper.worker.WallpaperScheduler
@@ -107,7 +112,11 @@ fun MainScreen(
     var showDate by remember { mutableStateOf(prefs.showDateOnWallpaper) }
     var showAuthor by remember { mutableStateOf(prefs.showAuthorOnWallpaper) }
     var showFrame by remember { mutableStateOf(prefs.showCornerFrame) }
+    var fontStyle by remember { mutableStateOf(prefs.fontStyle) }
+    var layoutPosition by remember { mutableStateOf(prefs.layoutPosition) }
     var lastUpdated by remember { mutableStateOf(prefs.lastUpdatedText) }
+    var wallpaperHistory by remember { mutableStateOf(prefs.getWallpaperHistory()) }
+    var selectedHistoryEntry by remember { mutableStateOf<WallpaperHistoryEntry?>(null) }
     var isApplying by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -135,6 +144,8 @@ fun MainScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 exactAlarmAllowed = PermissionHelper.canScheduleExactAlarms(context)
                 batteryIgnored = PermissionHelper.isBatteryOptimizationIgnored(context)
+                wallpaperHistory = prefs.getWallpaperHistory()
+                lastUpdated = prefs.lastUpdatedText
                 if (autoChange && exactAlarmAllowed) {
                     WallpaperScheduler.scheduleDaily(context, changeHour, changeMinute)
                 }
@@ -147,7 +158,7 @@ fun MainScreen(
     val accentColor = Color(accent.colorHex)
 
     // Render crisp preview whenever quote or style changes
-    LaunchedEffect(currentQuote, accent, showDate, showAuthor, showFrame) {
+    LaunchedEffect(currentQuote, accent, showDate, showAuthor, showFrame, fontStyle, layoutPosition) {
         previewBitmap = withContext(Dispatchers.Default) {
             WallpaperRenderer.renderToSize(
                 width = 540,
@@ -156,7 +167,9 @@ fun MainScreen(
                 accent = accent,
                 showDate = showDate,
                 showAuthor = showAuthor,
-                showFrame = showFrame
+                showFrame = showFrame,
+                fontStyle = fontStyle,
+                layoutPosition = layoutPosition
             )
         }
     }
@@ -260,7 +273,9 @@ fun MainScreen(
                                     accent = accent,
                                     showDate = showDate,
                                     showAuthor = showAuthor,
-                                    showFrame = showFrame
+                                    showFrame = showFrame,
+                                    fontStyle = fontStyle,
+                                    layoutPosition = layoutPosition
                                 )
                                 val applied = WallpaperHelper.applyWallpaper(context, fullBmp, target)
                                 fullBmp.recycle()
@@ -271,6 +286,8 @@ fun MainScreen(
                                 val ts = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date())
                                 lastUpdated = "Applied to ${target.label} ($ts)"
                                 prefs.lastUpdatedText = lastUpdated
+                                prefs.addHistoryEntry(currentQuote, accent, showDate, showAuthor, showFrame, fontStyle, layoutPosition)
+                                wallpaperHistory = prefs.getWallpaperHistory()
                                 Toast.makeText(context, "Wallpaper updated!", Toast.LENGTH_SHORT).show()
                             } else {
                                 Toast.makeText(context, "Failed: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
@@ -316,7 +333,9 @@ fun MainScreen(
                                 accent = accent,
                                 showDate = showDate,
                                 showAuthor = showAuthor,
-                                showFrame = showFrame
+                                showFrame = showFrame,
+                                fontStyle = fontStyle,
+                                layoutPosition = layoutPosition
                             )
                             val res = WallpaperHelper.saveToGallery(context, fullBmp)
                             fullBmp.recycle()
@@ -582,6 +601,64 @@ fun MainScreen(
                         )
                     )
                 }
+
+                Spacer(Modifier.height(10.dp))
+                Text("Font Style", color = Color(0xFFB3B3B3), fontSize = 12.sp)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuoteFontStyle.entries.forEach { option ->
+                        val selected = fontStyle == option
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                fontStyle = option
+                                prefs.fontStyle = option
+                            },
+                            label = { Text(option.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = accentColor,
+                                selectedLabelColor = Color.Black,
+                                containerColor = Color(0xFF141414),
+                                labelColor = Color.White
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = Color(0xFF292929),
+                                selectedBorderColor = accentColor
+                            )
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Text("Text Position", color = Color(0xFFB3B3B3), fontSize = 12.sp)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuoteLayoutPosition.entries.forEach { pos ->
+                        val selected = layoutPosition == pos
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                layoutPosition = pos
+                                prefs.layoutPosition = pos
+                            },
+                            label = { Text(pos.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = accentColor,
+                                selectedLabelColor = Color.Black,
+                                containerColor = Color(0xFF141414),
+                                labelColor = Color.White
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = Color(0xFF292929),
+                                selectedBorderColor = accentColor
+                            )
+                        )
+                    }
+                }
             }
 
             // Quote Category Filter Card
@@ -616,6 +693,68 @@ fun MainScreen(
                                 selectedBorderColor = accentColor
                             )
                         )
+                    }
+                }
+            }
+
+            // Recent Wallpapers History Card (view, save, or re-apply previous wallpapers)
+            SectionCard(title = "RECENT WALLPAPERS", accentColor = accentColor) {
+                if (wallpaperHistory.isEmpty()) {
+                    Text(
+                        text = "Your applied and daily wallpapers will appear here so you can view or save them anytime.",
+                        color = Color(0xFF8E8E8E),
+                        fontSize = 12.sp
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        wallpaperHistory.take(10).forEach { entry ->
+                            val dotColor = Color(entry.toAccent().colorHex)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF121212))
+                                    .clickable { selectedHistoryEntry = entry }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(dotColor)
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = entry.quoteText,
+                                            color = Color.White,
+                                            fontSize = 13.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${entry.author} • ${entry.appliedAtLabel}",
+                                            color = Color(0xFF8E8E8E),
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.History,
+                                    contentDescription = "Open wallpaper",
+                                    tint = accentColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -720,6 +859,71 @@ fun MainScreen(
                         }
                     }.onFailure { err ->
                         Toast.makeText(context, "Download failed: ${err.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        )
+    }
+
+    selectedHistoryEntry?.let { entry ->
+        HistoryWallpaperDialog(
+            entry = entry,
+            accentColor = accentColor,
+            onDismiss = { selectedHistoryEntry = null },
+            onSave = {
+                scope.launch {
+                    val saveResult = withContext(Dispatchers.Default) {
+                        val bmp = WallpaperRenderer.render(
+                            context = context,
+                            quote = entry.toQuote(),
+                            accent = entry.toAccent(),
+                            showDate = entry.showDate,
+                            showAuthor = entry.showAuthor,
+                            showFrame = entry.showFrame,
+                            fontStyle = entry.toFontStyle(),
+                            layoutPosition = entry.toLayoutPosition()
+                        )
+                        val res = WallpaperHelper.saveToGallery(context, bmp)
+                        bmp.recycle()
+                        res
+                    }
+                    Toast.makeText(
+                        context,
+                        saveResult.getOrElse { "Error: ${it.message}" },
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onReapply = {
+                scope.launch {
+                    val applyResult = withContext(Dispatchers.Default) {
+                        val bmp = WallpaperRenderer.render(
+                            context = context,
+                            quote = entry.toQuote(),
+                            accent = entry.toAccent(),
+                            showDate = entry.showDate,
+                            showAuthor = entry.showAuthor,
+                            showFrame = entry.showFrame,
+                            fontStyle = entry.toFontStyle(),
+                            layoutPosition = entry.toLayoutPosition()
+                        )
+                        val res = WallpaperHelper.applyWallpaper(context, bmp, target)
+                        bmp.recycle()
+                        res
+                    }
+                    if (applyResult.isSuccess) {
+                        val ts = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date())
+                        lastUpdated = "Restored (${entry.appliedAtLabel})"
+                        prefs.lastUpdatedText = lastUpdated
+                        currentQuote = entry.toQuote()
+                        selectedHistoryEntry = null
+                        Toast.makeText(context, "Old wallpaper applied!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            "Failed: ${applyResult.exceptionOrNull()?.message}",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             }
@@ -946,6 +1150,98 @@ private fun UpdateAvailableDialog(
                 TextButton(onClick = onDismiss) {
                     Text("Later", color = Color(0xFFB3B3B3))
                 }
+            }
+        }
+    )
+}
+
+@Composable
+private fun HistoryWallpaperDialog(
+    entry: WallpaperHistoryEntry,
+    accentColor: Color,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+    onReapply: () -> Unit
+) {
+    var preview by remember(entry.id) { mutableStateOf<Bitmap?>(null) }
+
+    LaunchedEffect(entry.id) {
+        preview = withContext(Dispatchers.Default) {
+            WallpaperRenderer.renderToSize(
+                width = 450,
+                height = 1000,
+                quote = entry.toQuote(),
+                accent = entry.toAccent(),
+                showDate = entry.showDate,
+                showAuthor = entry.showAuthor,
+                showFrame = entry.showFrame,
+                fontStyle = entry.toFontStyle(),
+                layoutPosition = entry.toLayoutPosition()
+            )
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF0D0D0D),
+        title = {
+            Text(
+                text = entry.appliedAtLabel,
+                color = accentColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.72f)
+                        .aspectRatio(9f / 20f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(1.dp, Color(entry.toAccent().colorHex).copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                        .background(Color.Black),
+                    contentAlignment = Alignment.Center
+                ) {
+                    preview?.let { bmp ->
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Saved wallpaper preview",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = onSave,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f))
+                ) {
+                    Icon(Icons.Rounded.Download, contentDescription = null, tint = accentColor, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Save PNG to Gallery", color = Color.White, fontSize = 12.sp)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onReapply,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = Color.Black
+                )
+            ) {
+                Text("Apply Again", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = Color(0xFFB3B3B3))
             }
         }
     )
